@@ -6,6 +6,9 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Servicio de Reservas: métrica de negocio de las reservas canceladas, por sede y por rol de quien cancela.
+
 ## [1.11.0] - 2026-11-03
 
 ### Added

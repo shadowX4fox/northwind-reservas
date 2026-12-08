@@ -127,6 +127,7 @@ Concentra las reglas de reserva de las 42 salas de las 3 sedes y es la única pu
 - Trazas, métricas y logs con OpenTelemetry hacia el colector de Plataforma Northwind (ADR-004).
 - Contexto W3C Trace Context recibido del Portal de Reservas (ADR-004).
 - Métrica de negocio: tiempo de confirmación de reservas, meta p95 ≤ 2 s (PO Spec §8).
+- Métrica de negocio: reservas canceladas, por sede y por rol de quien cancela (miembro o `recepcion`) (PO Spec, Caso de Uso 3; ADR-105).
 - Métrica operativa: tasa de aciertos de la caché de disponibilidad, por sede ([ADR-109](../../../adr/ADR-109-invalidacion-de-la-cache-con-listen-notify.md)).
 - Métrica operativa: reservas rechazadas por superposición, por sede ([ADR-102](../../../adr/ADR-102-impedir-reservas-dobles-con-restriccion-de-exclusion-en.md)).
 
