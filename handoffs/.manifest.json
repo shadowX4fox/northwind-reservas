@@ -1,14 +1,14 @@
 {
   "version": "4",
   "generator": "sa-skills:architecture-dev-handoff",
-  "generator_version": "11.9.0",
+  "generator_version": "11.10.1",
   "run": {
     "ekonte_hash": "sha256:3acab1cf1e4ec3889cf7c8047eaef065f8fc843cc24945c58ecbc8d2c9bf7884",
     "ekonte_template_version": "4.3.1",
     "settei_hash": "sha256:3acab1cf1e4ec3889cf7c8047eaef065f8fc843cc24945c58ecbc8d2c9bf7884",
     "settei_template_version": "4.3.1",
     "schema_version": "4",
-    "architecture_version": "1.11.0",
+    "architecture_version": "1.11.1",
     "generated": "2026-11-03T05:36:20.441Z"
   },
   "seams": {
@@ -79,7 +79,7 @@
       "payload_hash": "sha256:b6ef6490c14d6b6d6132915f35d93a973a130d7eace5e5d966d6f98984844627",
       "template_version": "4.3.1",
       "schema_version": "4",
-      "architecture_version": "1.11.0",
+      "architecture_version": "1.11.1",
       "cut_sheet_file": "components/01-portal-de-reservas.md",
       "assets": [
         "c4-descriptor.md",
@@ -89,10 +89,10 @@
       "generated": "2026-11-03T05:36:20.553Z"
     },
     "servicio-de-reservas": {
-      "payload_hash": "sha256:18e8416ec52f010cf6788112c31cac095b231c7e356f251ad1891f7ed428a38a",
+      "payload_hash": "sha256:f2f865de3b8d1095f02723df595d3adea5d020f407d1cb2fc0d2034f1e8b29ee",
       "template_version": "4.3.1",
       "schema_version": "4",
-      "architecture_version": "1.11.0",
+      "architecture_version": "1.11.1",
       "cut_sheet_file": "components/02-servicio-de-reservas.md",
       "assets": [
         "openapi.yaml",
@@ -100,13 +100,13 @@
         "security.md"
       ],
       "doc_language": "es",
-      "generated": "2026-11-03T05:36:20.575Z"
+      "generated": "2026-12-08T16:03:51.204Z"
     },
     "base-de-datos-de-reservas": {
       "payload_hash": "sha256:5f95927a7126662055a771c69cad74b682c3a4046fcad11a41c9a54a1089db3e",
       "template_version": "4.3.1",
       "schema_version": "4",
-      "architecture_version": "1.11.0",
+      "architecture_version": "1.11.1",
       "cut_sheet_file": "components/03-base-de-datos-de-reservas.md",
       "assets": [
         "ddl.sql",
