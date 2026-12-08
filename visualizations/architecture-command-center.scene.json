@@ -734,6 +734,87 @@
     "impact": "Quien despliega elige la zona; si no es la de las sedes, se aceptan o rechazan mal las franjas \"en el pasado\" (INV-01), las reservas \"futuras\" (INV-04) y las que \"ya iniciaron\" (ADR-105). Una sola zona para las 3 sedes: si las sedes tienen zonas distintas, la regla falla en alguna de ellas.",
     "owner": "---"
    },
+   "TDR-002": {
+    "id": "TDR-002",
+    "title": "Las claves de idempotencia vencidas nunca se purgan",
+    "file": "tdr/TDR-002-las-claves-de-idempotencia-vencidas-nunca-se-purgan.md",
+    "status": "Resolved",
+    "date": "2026-10-19",
+    "components": [
+     {
+      "slug": "Servicio de Reservas",
+      "node": "servicio-de-reservas"
+     },
+     {
+      "slug": "Base de Datos de Reservas",
+      "node": "base-de-datos-de-reservas"
+     }
+    ],
+    "adrs": [
+     "ADR-103",
+     "ADR-106"
+    ],
+    "tags": [
+     "idempotencia",
+     "purga",
+     "almacenamiento",
+     "retencion"
+    ],
+    "summary": "El Servicio de Reservas guarda cada Idempotency-Key con su respuesta en la tabla clave_idempotencia de la Base de Datos de Reservas (ADR-103), pero ninguna purga elimina las claves de más de 24 horas. La búsqueda las ignora al vencer, así que la idempotencia funciona; las filas se quedan para siempre.",
+    "impact": "La tabla crece sin límite, una fila por cada creación de reserva, y con ella el almacenamiento y los respaldos de la Base de Datos de Reservas. Cada fila guarda la respuesta de la creación (el sub del miembro y el asunto de la reserva), que permanece más allá de las 24 horas de ADR-103 y del plazo de 24 meses de ADR-106.",
+    "owner": "---"
+   },
+   "TDR-003": {
+    "id": "TDR-003",
+    "title": "Los avisos de disponibilidad perdidos al reconectar LISTEN dejan la caché desactualizada hasta 5 minutos",
+    "file": "tdr/TDR-003-los-avisos-de-disponibilidad-perdidos-al-reconectar-listen-d.md",
+    "status": "Resolved",
+    "date": "2026-10-20",
+    "components": [
+     {
+      "slug": "Servicio de Reservas",
+      "node": "servicio-de-reservas"
+     }
+    ],
+    "adrs": [
+     "ADR-109",
+     "ADR-102"
+    ],
+    "tags": [
+     "disponibilidad",
+     "cache",
+     "listen-notify"
+    ],
+    "summary": "Cuando se pierde la conexión LISTEN al canal disponibilidad, los avisos de ese intervalo se pierden: PostgreSQL no los guarda. La réplica del Servicio de Reservas registra el aviso, espera y reconecta, pero no vacía la caché; esa réplica sirve disponibilidad desactualizada hasta 5 minutos, la expiración de ADR-109.",
+    "impact": "El Portal de Reservas puede mostrar libre una franja ya reservada. La reserva no se duplica, porque la Base de Datos de Reservas la rechaza (ADR-102), pero el usuario recibe un 409 inesperado (ROOM_OCCUPIED).",
+    "owner": "---"
+   },
+   "TDR-005": {
+    "id": "TDR-005",
+    "title": "El almacén de cuentas del Servidor de Identidad Northwind no documenta cifrado en reposo ni retención",
+    "file": "tdr/TDR-005-almacen-de-cuentas-de-identidad-sin-cifrado-documentado.md",
+    "status": "Open",
+    "date": "2026-11-03",
+    "components": [
+     {
+      "slug": "Servidor de Identidad Northwind",
+      "node": "servidor-de-identidad-northwind"
+     }
+    ],
+    "adrs": [
+     "ADR-002"
+    ],
+    "tags": [
+     "G2-03",
+     "data-sensitivity",
+     "cifrado-en-reposo",
+     "retencion",
+     "TOTP"
+    ],
+    "summary": "El Servidor de Identidad Northwind (Keycloak 25) guarda nombre, correo, credenciales y secretos TOTP de 1.850 miembros y 6 recepcionistas (S1). La arquitectura no documenta cómo se cifran en reposo ni cuánto se conservan las cuentas dadas de baja. Lo registra Data Sensitivity G2-03; se aceptó en el PR #134.",
+    "impact": "Confidencialidad. Una copia del almacén o de sus respaldos expondría credenciales y semillas TOTP, y el segundo factor dejaría de proteger. Sin plazo de retención, las cuentas dadas de baja pueden conservarse más allá de los 24 meses de ADR-106.",
+    "owner": "---"
+   },
    "TDR-006": {
     "id": "TDR-006",
     "title": "El bloqueo por cuenta del Servidor de Identidad Northwind permite bloquear cuentas ajenas",
@@ -782,87 +863,6 @@
     ],
     "summary": "El Servicio de Reservas sirve la consulta de disponibilidad (CU1) desde una caché en proceso Caffeine 3.2 de 5 minutos por sede y fecha (ADR-108). Así cumple el p95 de 1 s sin un índice por sala y franja en la Base de Datos de Reservas. Solo la réplica que crea o cancela una reserva invalida su entrada.",
     "impact": "Una sala recién reservada en otra réplica puede verse libre hasta 5 minutos. La reserva doble la impide igualmente la verificación de solapamiento al crear, pero el miembro ve un error tras elegir la sala.",
-    "owner": "---"
-   },
-   "TDR-005": {
-    "id": "TDR-005",
-    "title": "El almacén de cuentas del Servidor de Identidad Northwind no documenta cifrado en reposo ni retención",
-    "file": "tdr/TDR-005-almacen-de-cuentas-de-identidad-sin-cifrado-documentado.md",
-    "status": "Open",
-    "date": "2026-11-03",
-    "components": [
-     {
-      "slug": "Servidor de Identidad Northwind",
-      "node": "servidor-de-identidad-northwind"
-     }
-    ],
-    "adrs": [
-     "ADR-002"
-    ],
-    "tags": [
-     "G2-03",
-     "data-sensitivity",
-     "cifrado-en-reposo",
-     "retencion",
-     "TOTP"
-    ],
-    "summary": "El Servidor de Identidad Northwind (Keycloak 25) guarda nombre, correo, credenciales y secretos TOTP de 1.850 miembros y 6 recepcionistas (S1). La arquitectura no documenta cómo se cifran en reposo ni cuánto se conservan las cuentas dadas de baja. Lo registra Data Sensitivity G2-03; se aceptó en el PR #134.",
-    "impact": "Confidencialidad. Una copia del almacén o de sus respaldos expondría credenciales y semillas TOTP, y el segundo factor dejaría de proteger. Sin plazo de retención, las cuentas dadas de baja pueden conservarse más allá de los 24 meses de ADR-106.",
-    "owner": "---"
-   },
-   "TDR-003": {
-    "id": "TDR-003",
-    "title": "Los avisos de disponibilidad perdidos al reconectar LISTEN dejan la caché desactualizada hasta 5 minutos",
-    "file": "tdr/TDR-003-los-avisos-de-disponibilidad-perdidos-al-reconectar-listen-d.md",
-    "status": "Resolved",
-    "date": "2026-10-20",
-    "components": [
-     {
-      "slug": "Servicio de Reservas",
-      "node": "servicio-de-reservas"
-     }
-    ],
-    "adrs": [
-     "ADR-109",
-     "ADR-102"
-    ],
-    "tags": [
-     "disponibilidad",
-     "cache",
-     "listen-notify"
-    ],
-    "summary": "Cuando se pierde la conexión LISTEN al canal disponibilidad, los avisos de ese intervalo se pierden: PostgreSQL no los guarda. La réplica del Servicio de Reservas registra el aviso, espera y reconecta, pero no vacía la caché; esa réplica sirve disponibilidad desactualizada hasta 5 minutos, la expiración de ADR-109.",
-    "impact": "El Portal de Reservas puede mostrar libre una franja ya reservada. La reserva no se duplica, porque la Base de Datos de Reservas la rechaza (ADR-102), pero el usuario recibe un 409 inesperado (ROOM_OCCUPIED).",
-    "owner": "---"
-   },
-   "TDR-002": {
-    "id": "TDR-002",
-    "title": "Las claves de idempotencia vencidas nunca se purgan",
-    "file": "tdr/TDR-002-las-claves-de-idempotencia-vencidas-nunca-se-purgan.md",
-    "status": "Resolved",
-    "date": "2026-10-19",
-    "components": [
-     {
-      "slug": "Servicio de Reservas",
-      "node": "servicio-de-reservas"
-     },
-     {
-      "slug": "Base de Datos de Reservas",
-      "node": "base-de-datos-de-reservas"
-     }
-    ],
-    "adrs": [
-     "ADR-103",
-     "ADR-106"
-    ],
-    "tags": [
-     "idempotencia",
-     "purga",
-     "almacenamiento",
-     "retencion"
-    ],
-    "summary": "El Servicio de Reservas guarda cada Idempotency-Key con su respuesta en la tabla clave_idempotencia de la Base de Datos de Reservas (ADR-103), pero ninguna purga elimina las claves de más de 24 horas. La búsqueda las ignora al vencer, así que la idempotencia funciona; las filas se quedan para siempre.",
-    "impact": "La tabla crece sin límite, una fila por cada creación de reserva, y con ella el almacenamiento y los respaldos de la Base de Datos de Reservas. Cada fila guarda la respuesta de la creación (el sub del miembro y el asunto de la reserva), que permanece más allá de las 24 horas de ADR-103 y del plazo de 24 meses de ADR-106.",
     "owner": "---"
    }
   },
@@ -1251,6 +1251,7 @@
        "Trazas, métricas y logs con OpenTelemetry hacia el colector de Plataforma Northwind (ADR-004).",
        "Contexto W3C Trace Context recibido del Portal de Reservas (ADR-004).",
        "Métrica de negocio: tiempo de confirmación de reservas, meta p95 ≤ 2 s (PO Spec §8).",
+       "Métrica de negocio: reservas canceladas, por sede y por rol de quien cancela (miembro o recepcion) (PO Spec, Caso de Uso 3; ADR-105).",
        "Métrica operativa: tasa de aciertos de la caché de disponibilidad, por sede (ADR-109).",
        "Métrica operativa: reservas rechazadas por superposición, por sede (ADR-102)."
       ]
@@ -3448,6 +3449,6 @@
     "bytes": 2890
    }
   ],
-  "generated": "2026-11-03"
+  "generated": "2026-12-08"
  }
 }
