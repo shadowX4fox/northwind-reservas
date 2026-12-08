@@ -6,8 +6,13 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-08
+
 ### Added
 - Servicio de Reservas: métrica de negocio de las reservas canceladas, por sede y por rol de quien cancela.
+
+### Changed
+- Contenedor: Servicio de Reservas — contenido
 
 ## [1.11.0] - 2026-11-03
 
@@ -48,10 +53,5 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 - Contenedor: Servicio de Reservas — contenido
-
-## [1.10.2] - 2026-10-31
-
-### Added
-- Portal de Reservas: métrica de experiencia de la consulta de disponibilidad, con meta p95 ≤ 1 s.
 
 > Versiones anteriores: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).

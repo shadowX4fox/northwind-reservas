@@ -2,6 +2,11 @@
 
 Entradas rotadas desde `CHANGELOG.md`; cada una se conserva íntegra. Las más recientes están en [CHANGELOG.md](CHANGELOG.md).
 
+## [1.10.2] - 2026-10-31
+
+### Added
+- Portal de Reservas: métrica de experiencia de la consulta de disponibilidad, con meta p95 ≤ 1 s.
+
 ## [1.10.1] - 2026-10-27
 
 ### Added

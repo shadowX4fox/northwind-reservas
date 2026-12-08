@@ -1,6 +1,6 @@
-<!-- ARCHITECTURE_VERSION: 1.11.0 -->
+<!-- ARCHITECTURE_VERSION: 1.11.1 -->
 <!-- ARCHITECTURE_STATUS: Released -->
-<!-- ARCHITECTURE_RELEASED: 2026-11-03 -->
+<!-- ARCHITECTURE_RELEASED: 2026-12-08 -->
 <!-- DOC_LANGUAGE: es -->
 <!-- PROSE_STYLE: v1 -->
 
@@ -8,11 +8,11 @@
 
 > Portal web para que los miembros de Northwind Cowork consulten, reserven y cancelen salas en 3 sedes, sin reservas dobles confirmadas.
 
-**Version**: 1.11.0
+**Version**: 1.11.1
 **Status**: Released
-**Released**: 2026-11-03
+**Released**: 2026-12-08
 **Architect**: Equipo de Arquitectura Northwind
-**Supersedes**: v1.10.5
+**Supersedes**: v1.11.0
 
 ## Documentación
 
