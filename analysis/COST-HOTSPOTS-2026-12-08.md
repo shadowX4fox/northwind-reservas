@@ -8,11 +8,11 @@
 
 ## 1. Resumen Ejecutivo <!-- SECTION: Executive Summary -->
 
-La documentación no contiene ninguna cifra de costo mensual Q1 ni Q2. `docs/09-operational-considerations.md § 11.5` declara el costo operativo mensual como Not documented. La tabla de Pareto queda vacía y no hay hotspot P ni concentración V calculable.
+La documentación no contiene ninguna cifra Q1 ni Q2 de costo mensual. `docs/09-operational-considerations.md § 11.5` declara el costo operativo mensual como `Not documented`; sin cifras no hay ranking de Pareto ni concentración por proveedor calculable.
 
-Las únicas cifras son el presupuesto de desarrollo de USD 95.000 (desarrollo USD 85.000, contingencia USD 10.000), un gasto único que no se normaliza a USD/mes, y el costo fijo cualitativo de 2 réplicas permanentes del `Servicio de Reservas`.
+La única cifra es el presupuesto de desarrollo: USD 95.000 (desarrollo USD 85.000, contingencia USD 10.000), aprobado el 2026-10-01. Es un gasto único, no mensual, y queda fuera del Pareto.
 
-Prioridad principal: documentar el costo mensual de la plataforma de Plataforma Northwind (Kubernetes, CDN, PostgreSQL gestionado, colector OpenTelemetry) para poder ejecutar el Pareto. Normalización aplicada: /año ÷ 12, /hora × 730, rango por punto medio; ningún dato la activó.
+El único costo fijo nombrado es el de dos réplicas permanentes del `Servicio de Reservas` (`ADR-005`), sin precio ni utilización. Es el candidato más probable a mayor partida, pero no se puede cuantificar. Normalización: USD/mes; /hora × 730, /día × 30, /año ÷ 12, rangos por punto medio; sin cifras que normalizar.
 
 ---
 
@@ -20,49 +20,60 @@ Prioridad principal: documentar el costo mensual de la plataforma de Plataforma 
 
 ### 2.1 Tabla de Pareto de Costo <!-- SECTION: Pareto Cost Table -->
 
-_Sin hallazgos en esta corrida._
+| # | Component / Service | Monthly Cost | Data Quality | Vendor | Cumulative % | Category |
+|---|---|---|---|---|---|---|
+| P-01 | Servicio de Reservas (2 réplicas permanentes, ADR-005) | Not documented | Q4 | Not documented | Not documented | P |
 
 ### 2.2 Menciones Cualitativas de Costo <!-- SECTION: Qualitative Cost Mentions -->
 
 | # | Component | Cost Mention | Source | Recommended Action |
 |---|---|---|---|---|
-| Q-01 | `Servicio de Reservas` | Costo fijo: 2 réplicas permanentes en zonas distintas, sin importe ni utilización documentados | docs/09-operational-considerations.md § 11.5; docs/06-technology-stack.md § 8.4 (ADR-005) | Documentar el costo por réplica y la utilización de CPU del HPA antes de evaluar sobredimensionamiento |
-| Q-02 | `Reservas de Salas Northwind` | Costo operativo mensual del sistema: Not documented; sin cifra que permita clasificarlo en el Pareto | docs/09-operational-considerations.md § 11.5 | Registrar el costo mensual del sistema en `docs/09-operational-considerations.md § 11.5` |
-| Q-03 | `Reservas de Salas Northwind` | Presupuesto de desarrollo USD 95.000 (USD 85.000 desarrollo, USD 10.000 contingencia), aprobado el 2026-10-01; gasto único, no mensual | docs/09-operational-considerations.md § 11.5 (PO Spec §7) | Mantener fuera del Pareto mensual; añadir el costo operativo recurrente aparte |
+| Q-01 | Servicio de Reservas | Costo fijo: dos réplicas permanentes, sin precio documentado | docs/09-operational-considerations.md § 11.5; ADR-005 | Documentar el costo mensual de las réplicas y la utilización de CPU para validar el mínimo de 2 con HPA |
 
 ### 2.3 Concentración por Proveedor <!-- SECTION: Vendor Concentration Summary -->
 
 | # | Vendor / Provider | Monthly Cost | % of Total |
 |---|---|---|---|
-| 1 | Total documented | USD 0 (Not documented: sin costo mensual Q1/Q2) | 100 % |
+| 1 | Plataforma Northwind (Kubernetes, CDN, PostgreSQL gestionado, colector) | Not documented | Not documented |
+| 2 | Total documented | USD 0 (sin cifras mensuales) | 100 % |
 
 ## 3. Cinco Recomendaciones de Ajuste de Capacidad <!-- SECTION: Recommendations -->
 
-**1. Documentar el costo operativo mensual (Q-02)**
-Registrar en `docs/09-operational-considerations.md § 11.5` el costo mensual en USD de Kubernetes, CDN, PostgreSQL 16 gestionado y colector OpenTelemetry de Plataforma Northwind, o su cargo interno. Sin esto el Pareto y el umbral V de 60 % no se calculan.
+**1. Documentar el costo mensual del Servicio de Reservas (P-01)**
+Registrar en la sección 11.5 el costo mensual de las 2 réplicas permanentes en el clúster de Plataforma Northwind, como cifra Q1 en USD/mes. Reduce el riesgo de que la mayor partida quede sin medir.
 _Fuente: docs/09-operational-considerations.md § 11.5_
 
-**2. Medir la utilización de las 2 réplicas del Servicio de Reservas (Q-01)**
-Documentar CPU media y objetivo del HPA en `docs/08-scalability-and-performance.md`. El mínimo de 2 réplicas es una decisión de disponibilidad (ADR-005); reducirlo aumentaría el riesgo SPOF ya registrado (C3), por lo que solo se reevalúa con utilización bajo 40 %.
+**2. Medir la utilización antes de fijar réplicas mínimas (Q-01)**
+Documentar la utilización media de CPU del Servicio de Reservas y los parámetros del HPA. Si queda bajo 40 % con mínimo 2, evaluar el mínimo frente al objetivo de 99,5 %; el mínimo de 2 en zonas distintas es requisito de ADR-005.
 _Fuente: docs/06-technology-stack.md § 8.4; adr/ADR-005_
 
-**3. Separar el gasto único del recurrente (Q-03)**
-Mantener el presupuesto de USD 95.000 como línea de desarrollo y abrir una línea de costo operativo mensual con dueño y fecha de revisión.
+**3. Obtener la tarifa de Plataforma Northwind (P-01)**
+Solicitar a Plataforma Northwind la tarifa de Kubernetes, CDN y PostgreSQL gestionado, o un showback mensual, para calcular la concentración de proveedor (umbral 60 %).
+_Fuente: docs/06-technology-stack.md § 8.3, § 8.4_
+
+**4. Costo de respaldos y retención (Q-01)**
+Cuantificar el almacenamiento de respaldos de 30 días y PITR de 7 días, que conservan datos hasta 30 días tras la purga de 24 meses (ADR-106).
+_Fuente: docs/09-operational-considerations.md § 11.3; adr/ADR-106_
+
+**5. Separar costo de desarrollo y de operación (P-01)**
+Mantener el presupuesto de USD 95.000 como gasto único y abrir una línea de costo operativo mensual con cifra Q1 para que cost-hotspots pueda ejecutar el Pareto.
 _Fuente: docs/09-operational-considerations.md § 11.5_
 
 ---
 
 ## 4. Veredicto <!-- SECTION: Summary Verdict -->
 
-La arquitectura usa componentes de código abierto sobre una plataforma compartida y una sola decisión de costo fijo, las 2 réplicas del `Servicio de Reservas`. El riesgo dominante es la ausencia de cualquier cifra operativa mensual, que impide el Pareto, la concentración por proveedor y la detección de sobredimensionamiento. El conjunto mínimo de remediación es documentar el costo mensual de plataforma y la utilización de las réplicas.
+La arquitectura no permite análisis de costo: no documenta ninguna cifra mensual, solo un presupuesto único de desarrollo de USD 95.000. El tema dominante es la ausencia de datos; el único costo fijo identificado son las 2 réplicas del Servicio de Reservas. El mínimo necesario es documentar el costo mensual por componente y la utilización de CPU.
 
 ---
 
 ## 5. Brechas de Documentación <!-- SECTION: Documentation Gaps -->
 
-- [ ] `[NOT DOCUMENTED]` Costo operativo mensual del sistema — Importe USD/mes de Kubernetes, CDN, PostgreSQL gestionado y OpenTelemetry (docs/09-operational-considerations.md § 11.5)
-- [ ] `[NOT DOCUMENTED]` `Servicio de Reservas` — Costo por réplica, CPU media y límites del HPA (docs/08-scalability-and-performance.md y docs/components/reservas-de-salas-northwind/02-servicio-de-reservas.md)
-- [ ] `[NOT DOCUMENTED]` `Servidor de Identidad Northwind` (Keycloak 25) — Costo o cargo por uso del sistema externo (docs/05-integration-points.md)
+- [ ] `[NOT DOCUMENTED]` Costo operativo mensual — Cifra en USD/mes de la operación (docs/09-operational-considerations.md § 11.5)
+- [ ] `[NOT DOCUMENTED]` Servicio de Reservas — Costo de las 2 réplicas, instancia, utilización y parámetros del HPA (docs/components/reservas-de-salas-northwind/02-servicio-de-reservas.md; docs/08-scalability-and-performance.md)
+- [ ] `[NOT DOCUMENTED]` Base de Datos de Reservas — Costo del PostgreSQL gestionado y de los respaldos (docs/06-technology-stack.md § 8.3)
+- [ ] `[NOT DOCUMENTED]` Servidor de Identidad Northwind — Costo o licencia de Keycloak 25 y su hospedaje (docs/components/proveedor-de-identidad-northwind.md)
+- [ ] `[NOT DOCUMENTED]` Plataforma Northwind (Kubernetes, CDN, colector) — Tarifa o showback mensual (docs/06-technology-stack.md § 8.4)
 - [ ] `[NOT DOCUMENTED]` Herramienta de CI/CD — Herramienta y costo de suscripción (docs/06-technology-stack.md § 8.7)
 
 ---
