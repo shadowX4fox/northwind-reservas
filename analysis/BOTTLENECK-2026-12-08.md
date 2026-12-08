@@ -8,11 +8,11 @@
 
 ## 1. Resumen Ejecutivo <!-- SECTION: Executive Summary -->
 
-El hallazgo de mayor severidad es B2-01: el `Servidor de Identidad Northwind` atiende I-01 e I-03 sin capacidad, HPA ni límite de tasa documentados. Se mantiene sin cambios respecto al informe del 2026-11-03.
+El hallazgo de mayor severidad es la Base de Datos de Reservas (B2-02): atiende las cuatro operaciones de datos por I-04, y ni el tamaño del pool JDBC ni el máximo de réplicas del Servicio de Reservas están documentados. Cada réplica añade conexiones JDBC y una conexión LISTEN fuera del pool (ADR-109), así que el escalado horizontal puede agotar las conexiones.
 
-Ningún componente alcanza B1: el `Servicio de Reservas` escala por HPA con mínimo 2 réplicas sin estado y la caché Caffeine (ADR-109) descarga la consulta de disponibilidad. Hay 2 hallazgos B2, 1 B3 y 0 B4; el fan-in máximo es 2.
+El inventario cuenta 2 hallazgos B2, 1 B3, 0 B1 y 0 B4. Ningún componente recibe tráfico de 3 o más llamadores: el mayor fan-in es 2, el del Servidor de Identidad Northwind (I-01, I-03). La corpus no documenta TPS, capacidad por réplica ni máximos de HPA, por lo que el modelo de carga no calcula holgura para ningún componente.
 
-La brecha dominante es la ausencia de cifras: TPS, máximo de réplicas, tamaño del pool JDBC y capacidad de la `Base de Datos de Reservas` figuran como Not documented, así que la holgura no es calculable. Prioridad uno: documentar el pool y el máximo de réplicas frente al máximo de conexiones de PostgreSQL.
+Prioridad de remediación: medir la demanda de FLOW-1 a FLOW-3, fijar el pool JDBC y el máximo de réplicas, y documentar la capacidad del Servidor de Identidad Northwind.
 
 ---
 
@@ -22,23 +22,23 @@ La brecha dominante es la ausencia de cifras: TPS, máximo de réplicas, tamaño
 
 | # | Tier | Component | Max RPS / Limit | Current HPA | Fan-in Count | Bottleneck Reason | ADR Reference |
 |---|---|---|---|---|---|---|---|
-| B2-01 | B2 | Servidor de Identidad Northwind | [NOT DOCUMENTED] | [NOT DOCUMENTED] | 2 (I-01, I-03) | Dependencia de autenticación para el Portal de Reservas (I-01) y la validación JWKS del Servicio de Reservas (I-03); sin capacidad ni límite de tasa documentados (docs/08 § 10.1). Sin claves JWKS, el servicio rechaza toda solicitud (docs/05 § I-03). Sin cambios en esta corrida. | ADR-002 |
-| B2-02 | B2 | Base de Datos de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] | 1 (I-04) | Cada réplica del Servicio de Reservas abre su propio pool JDBC (tamaño no documentado) y una conexión LISTEN fuera del pool; con máximo de réplicas no documentado, las conexiones al PostgreSQL 16 pueden agotarse. Réplicas de lectura no documentadas (docs/08 § 10.1, § 10.4; docs/05 § I-04). | ADR-003, ADR-109 |
+| B2-01 | B2 | Servidor de Identidad Northwind | [NOT DOCUMENTED] | [NOT DOCUMENTED] | 2 (I-01, I-03) | Keycloak 25 es dependencia externa de Portal de Reservas y Servicio de Reservas sin límite de tasa ni capacidad documentados; la caché JWKS amortigua solo la validación (I-03), no el inicio de sesión (I-01). SPOF C1 y T3-D ya registran su caída y el bloqueo por 5 intentos. | ADR-002 · docs/05 § 7 (I-01, I-03) |
+| B2-02 | B2 | Base de Datos de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] (no aplica HPA; capacidad dimensionada por Plataforma Northwind) | 1 (I-04) | Tamaño del pool JDBC no documentado; cada réplica abre sus conexiones y una conexión LISTEN fuera del pool, con máximo de réplicas no documentado. Toda lectura sin entrada en caché y toda escritura pasan por una única base (T12-D, SPOF C2). | ADR-003 · ADR-109 · docs/08 § 10.4 |
 
 ### 2.2 Componentes con Riesgo de Escalado <!-- SECTION: Scaling Risk Components -->
 
 | # | Tier | Component | Scale Blocker | Fan-in Count | Recommendation |
 |---|---|---|---|---|---|
-| B3-01 | B3 | Servicio de Reservas | Escala por HPA de CPU desde 2 réplicas, pero el máximo de réplicas es Not documented y toda escritura (CU2, CU3) y cada fallo de caché de CU1 convergen en la única Base de Datos de Reservas (I-04), que limita el caudal efectivo (docs/08 § 10.1). | 1 (I-02) | Fijar un máximo de réplicas coherente con el máximo de conexiones de PostgreSQL y documentar el tamaño del pool por réplica. |
+| B3-01 | B3 | Servicio de Reservas | Escala por HPA de CPU desde 2 réplicas (máximo no documentado), pero su rendimiento efectivo lo limita la Base de Datos de Reservas (I-04) y el Servidor de Identidad Northwind (I-03); la caché Caffeine es por réplica, con tamaño máximo no documentado. | 1 (I-02) | Documentar el máximo de réplicas y fijarlo según el pool JDBC y el límite de conexiones de la base; documentar el tamaño máximo de Caffeine. |
 
 ### 2.3 Resumen de Holgura de Capacidad <!-- SECTION: Capacity Headroom Summary -->
 
 | # | Component | Current Load (est.) | Max Capacity | Headroom % | Risk Level |
 |---|---|---|---|---|---|
-| 1 | Portal de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] (estático en CDN, ADR-107) | [NOT DOCUMENTED] | Bajo (no está en el camino caliente del clúster) |
-| 2 | Servicio de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] (mínimo 2 réplicas; máximo no documentado) | [NOT DOCUMENTED] | Medio (B3-01) |
-| 3 | Base de Datos de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] | [NOT DOCUMENTED] | Alto (B2-02) |
-| 4 | Servidor de Identidad Northwind | [NOT DOCUMENTED] | [NOT DOCUMENTED] | [NOT DOCUMENTED] | Alto (B2-01) |
+| 1 | Portal de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] (archivos estáticos en CDN, ADR-107) | [NOT DOCUMENTED] | Sin evaluar |
+| 2 | Servicio de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] (mínimo 2 réplicas; máximo no documentado) | [NOT DOCUMENTED] | Sin evaluar |
+| 3 | Base de Datos de Reservas | [NOT DOCUMENTED] | [NOT DOCUMENTED] | [NOT DOCUMENTED] | Sin evaluar |
+| 4 | Servidor de Identidad Northwind | [NOT DOCUMENTED] | [NOT DOCUMENTED] | [NOT DOCUMENTED] | Sin evaluar |
 
 ### 2.4 Holgura de Capacidad por Componente <!-- SECTION: Capacity Headroom -->
 
@@ -55,39 +55,44 @@ Servidor de Identidad Northwind  [NOT DOCUMENTED]
 
 | # | ADR | Decision | Bottleneck Introduced | Current Risk |
 |---|---|---|---|---|
-| 1 | ADR-109 (reemplaza a ADR-108) | Caché Caffeine en proceso por réplica, con invalidación por LISTEN/NOTIFY y expiración de 5 minutos; sin caché distribuida. | Cada réplica mantiene una conexión LISTEN fuera del pool; las conexiones crecen con las réplicas y cada réplica con caché fría consulta la base. Tamaño máximo de la caché Not documented. | Medio; mitigado por la caché de 5 minutos, pero sin tope de réplicas ni de conexiones documentado (docs/08 § 10.4). |
+| 1 | ADR-109 | Caché Caffeine por réplica con invalidación LISTEN/NOTIFY (sustituye a ADR-108) | Una conexión LISTEN por réplica fuera del pool; las conexiones totales crecen con las réplicas. Tras un NOTIFY, cada réplica relee la base. | Medio: máximo de réplicas y límite de conexiones no documentados. |
+| 2 | ADR-003 | PostgreSQL 16 gestionado por Plataforma Northwind como único almacén | Capacidad dimensionada por la plataforma, sin cifras ni réplicas de lectura documentadas. | Medio: no se puede evaluar la saturación. |
 
 ## 3. Top 5 Recomendaciones de Escalado <!-- SECTION: Top 5 Scaling Recommendations -->
 
-**1. Documentar y acotar las conexiones a PostgreSQL (B2-02)**
-Documentar el tamaño del pool JDBC por réplica y el máximo de conexiones de la Base de Datos de Reservas; sumar la conexión LISTEN por réplica y fijar el máximo de réplicas del HPA para que el total quede bajo el límite. Evaluar un pooler o réplica de lectura si la medición lo exige. Reduce el riesgo de agotamiento de conexiones; costo: tope explícito de escalado.
-_Fuente: docs/08-scalability-and-performance.md § 10.4; docs/05-integration-points.md § I-04_
+**1. Fijar el pool JDBC y el tope de conexiones de la base (B2-02)**
+Documentar el tamaño del pool HikariCP por réplica y el max_connections de PostgreSQL 16, y verificar que réplicas máximas × pool + conexiones LISTEN no lo excedan. Reduce el riesgo T12-D; acepta limitar el HPA.
+_Fuente: docs/08-scalability-and-performance.md § 10.4; docs/05-integration-points.md § 7 (I-04)_
 
-**2. Dimensionar y proteger el Servidor de Identidad Northwind (B2-01)**
-Obtener de Plataforma Northwind la capacidad, las réplicas y el límite de tasa de Keycloak 25, y documentar el TTL de la caché JWKS del Servicio de Reservas. Reduce el riesgo de saturación en I-01 e I-03; ya registrado como B2-01.
-_Fuente: docs/05-integration-points.md § I-01, I-03; adr/ADR-002_
+**2. Declarar el máximo de réplicas del HPA (B3-01)**
+Fijar maxReplicas del HPA del Servicio de Reservas acorde con la capacidad de la base y el IdP, y registrarlo en el descriptor del componente. Hoy solo el mínimo de 2 (ADR-005) está documentado.
+_Fuente: docs/08-scalability-and-performance.md § 10.1; ADR-005_
 
-**3. Fijar el máximo de réplicas del Servicio de Reservas (B3-01)**
-Declarar el máximo del HPA por CPU y las solicitudes y límites de CPU y memoria, y medir el TPS de CU1, CU2 y CU3 para calcular la holgura. Compromiso: un tope limita el escalado ante picos; reduce el riesgo de trasladar la saturación a la base.
-_Fuente: docs/08-scalability-and-performance.md § 10.1, § 10.2_
+**3. Documentar capacidad y límites del Servidor de Identidad Northwind (B2-01)**
+Registrar RPS soportados por Keycloak 25, réplicas y límites de tasa, y dimensionarlos contra el pico de inicios de sesión y revalidaciones JWKS. Reduce el riesgo C1/T3-D.
+_Fuente: docs/05-integration-points.md § 7 (I-01, I-03); ADR-002_
+
+**4. Medir la demanda de FLOW-1 a FLOW-3 (B2-02)**
+Registrar TPS promedio y pico en docs/08 § 10.2 para que el modelo de carga calcule ρ y holgura; sin ellos ninguna capacidad se puede evaluar.
+_Fuente: docs/08-scalability-and-performance.md § 10.2_
 
 ---
 
 ## 4. Veredicto Resumen <!-- SECTION: Summary Verdict -->
 
-La arquitectura escala sin estado el Servicio de Reservas, sirve el Portal de Reservas desde CDN y descarga la lectura con caché Caffeine, sin fan-in mayor que 2. El riesgo dominante es la falta de cifras de capacidad: pool JDBC, máximo de réplicas, TPS y capacidad de Keycloak. El conjunto mínimo de remediación es B2-02, B2-01 y B3-01: documentar pool, tope de réplicas y capacidad de identidad.
+La arquitectura de 4 componentes escala sin estado y con caché por réplica, y ningún componente recibe 3 o más llamadores. El riesgo dominante es la ausencia de cifras: sin TPS, pool JDBC, máximo de réplicas ni capacidad de Keycloak, la Base de Datos de Reservas y el Servidor de Identidad Northwind no pueden descartarse como cuellos de botella. El conjunto mínimo es medir la demanda, fijar pool y máximo de réplicas, y documentar la capacidad del IdP.
 
 ---
 
 ## 5. Brechas de Documentación <!-- SECTION: Documentation Gaps -->
 
-- [ ] `[NOT DOCUMENTED]` Demanda FLOW-1, FLOW-2, FLOW-3 (TPS) — Valores de rps y factor de pico (docs/08-scalability-and-performance.md § 10.2; docs/01-system-overview.md)
-- [ ] `[NOT DOCUMENTED]` Servicio de Reservas — Máximo de réplicas del HPA, solicitudes y límites de CPU y memoria (docs/08-scalability-and-performance.md § 10.1; docs/components/reservas-de-salas-northwind/02-servicio-de-reservas.md)
-- [ ] `[NOT DOCUMENTED]` Base de Datos de Reservas — Capacidad, máximo de conexiones, réplicas de lectura y tamaño del pool JDBC (docs/08-scalability-and-performance.md § 10.1, § 10.4; docs/06-technology-stack.md)
-- [ ] `[NOT DOCUMENTED]` Servidor de Identidad Northwind — Capacidad, réplicas, HPA y límite de tasa (docs/components/proveedor-de-identidad-northwind.md (tabla Capacity))
+- [ ] `[NOT DOCUMENTED]` Demanda FLOW-1, FLOW-2, FLOW-3 — TPS promedio y pico, factor de pico (docs/08-scalability-and-performance.md § 10.2; docs/01-system-overview.md § 1)
+- [ ] `[NOT DOCUMENTED]` Servicio de Reservas — Máximo de réplicas del HPA, capacidad por réplica, solicitudes y límites de CPU/memoria, tamaño máximo de Caffeine (docs/08-scalability-and-performance.md § 10.1 y § 10.4)
+- [ ] `[NOT DOCUMENTED]` Base de Datos de Reservas — Tamaño del pool JDBC, max_connections, réplicas de lectura, capacidad dimensionada (docs/08-scalability-and-performance.md § 10.1 y § 10.4; docs/06-technology-stack.md)
+- [ ] `[NOT DOCUMENTED]` Servidor de Identidad Northwind — Capacidad, réplicas y límite de tasa; sin tabla Capacity (docs/components/proveedor-de-identidad-northwind.md)
 - [ ] `[NOT DOCUMENTED]` Portal de Reservas — Límites del CDN (docs/08-scalability-and-performance.md § 10.1)
-- [ ] `[NOT DOCUMENTED]` Caché Caffeine — Tamaño máximo de la caché (docs/08-scalability-and-performance.md § 10.4)
+- [ ] `[NOT DOCUMENTED]` Presupuesto de latencia por salto (I-02, I-04) — Presupuesto p95 por salto (docs/04-data-flow-patterns.md § Presupuesto de latencia)
 
 ---
 
-**Fuentes citadas**: `ARCHITECTURE.md`, `docs/08-scalability-and-performance.md`, `docs/05-integration-points.md`, `docs/04-data-flow-patterns.md`, `adr/ADR-002`, `adr/ADR-003`, `adr/ADR-109`
+**Fuentes citadas**: `ARCHITECTURE.md`, `docs/08-scalability-and-performance.md`, `docs/05-integration-points.md`, `docs/04-data-flow-patterns.md`, `adr/ADR-003`, `adr/ADR-005`, `adr/ADR-109`
