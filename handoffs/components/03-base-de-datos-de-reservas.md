@@ -11,7 +11,7 @@
 | Versión de la Vista de Ejecución | 4.3.1 |
 | Versión de los Estándares | 4.3.1 |
 | Versión de la arquitectura | 1.11.1 |
-| Versión del componente | 1.0.1 |
+| Versión del componente | 1.0.2 |
 | Generado | 2026-11-03 |
 | Documento fuente del componente | [../docs/components/03-base-de-datos-de-reservas.md](../docs/components/reservas-de-salas-northwind/03-base-de-datos-de-reservas.md) |
 
