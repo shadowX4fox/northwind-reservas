@@ -11,7 +11,7 @@
 | Versión de la Vista de Ejecución | 4.3.1 |
 | Versión de los Estándares | 4.3.1 |
 | Versión de la arquitectura | 1.11.1 |
-| Versión del componente | 1.4.0 |
+| Versión del componente | 1.4.1 |
 | Generado | 2026-11-03 |
 | Documento fuente del componente | [docs/components/reservas-de-salas-northwind/02-servicio-de-reservas.md](../../docs/components/reservas-de-salas-northwind/02-servicio-de-reservas.md) |
 
