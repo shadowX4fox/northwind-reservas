@@ -19,7 +19,7 @@
 #                 request's moves to analysis/archive/evidence/
 #   4. merge      the state kept: the status `architecture-analysis` succeeds, and an automatic pull request (dispatched with
 #                 automerge — architecture-tier0.yml does, label analysis-automerge) merges here. A person's pull request is
-#                 never merged here: the architect merges it. The state moved: the status stays pending, analysis-held, and
+#                 never merged here, whatever its labels (the author is read): the architect merges it. The state moved: the status stays pending, analysis-held, and
 #                 Alia's comment names what rose; the architect labels it analysis-accepted (a person with write access) to
 #                 accept the new state — an automatic one then merges
 #
@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event.action != 'labeled' }}
 
 env:
-  SA_PLUGIN_REF: v11.10.4
+  SA_PLUGIN_REF: v11.12.2
   SA_PLUGIN_REPO: https://github.com/shadowx4fox/solutions-architect-skills.git
 
 jobs:
@@ -77,12 +77,16 @@ jobs:
       - name: The pull request
         id: pr
         run: |
-          pr=$(gh pr view "$N" -R "$GITHUB_REPOSITORY" --json headRefName,baseRefName,headRefOid,isCrossRepository,state,labels,body)
+          pr=$(gh pr view "$N" -R "$GITHUB_REPOSITORY" --json headRefName,baseRefName,headRefOid,isCrossRepository,state,labels,body,author)
           [ "$(jq -r .state <<<"$pr")" = OPEN ] || { echo "#$N is not open"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           [ "$(jq -r .isCrossRepository <<<"$pr")" = false ] || { echo "#$N comes from a fork: not analysed here"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           auto=false
           [ "${{ inputs.automerge }}" = true ] && auto=true
           jq -e '.labels[] | select(.name == "analysis-automerge")' <<<"$pr" >/dev/null && auto=true
+          # neither the label nor the input makes a person's pull request automatic: only the one the workflows' own identity opened
+          if [ "$auto" = true ] && ! jq -e '.author | .is_bot == true and (.login | test("^(app/)?github-actions(\\[bot\\])?$"))' <<<"$pr" >/dev/null; then
+            echo "::warning::#$N was opened by $(jq -r .author.login <<<"$pr"), not by a workflow: it is analysed, and a person merges it"; auto=false
+          fi
           { echo "head=$(jq -r .headRefName <<<"$pr")"; echo "base=$(jq -r .baseRefName <<<"$pr")"; echo "sha=$(jq -r .headRefOid <<<"$pr")"; echo "auto=$auto"; } >> "$GITHUB_OUTPUT"
           jq -r .body <<<"$pr" > "$RUNNER_TEMP/body.md"
       - uses: actions/checkout@v4
